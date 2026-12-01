@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kojení</title>
+<style>
+:root{--bg:#fdf6f3;--card:#fff;--text:#3a2f2f;--muted:#8a7a7a;--accent:#d9698a;--accent-text:#fff;--line:#f0e2dc;--ok:#3f9b72;--warn:#d98a2b;--late:#c8453f;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1719;--card:#2a2124;--text:#f3e9e7;--muted:#a8979a;--accent:#e57f9e;--accent-text:#2a1419;--line:#3b2e32;--ok:#5cc596;--warn:#e8a54d;--late:#ee6e68;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1719;--card:#2a2124;--text:#f3e9e7;--muted:#a8979a;--accent:#e57f9e;--accent-text:#2a1419;--line:#3b2e32;--ok:#5cc596;--warn:#e8a54d;--late:#ee6e68;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.1rem;font-weight:600;color:var(--muted);text-align:center;margin:8px 0 16px;letter-spacing:.04em}
+.alert{display:none;background:var(--late);color:#fff;border-radius:16px;padding:14px;text-align:center;font-weight:700;margin-bottom:12px}
+.alert.show{display:block;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.75}}
+.timer{background:var(--card);border-radius:24px;padding:28px 16px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.label{color:var(--muted);font-size:.95rem}
+.time{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0;line-height:1.1}
+.time.ok{color:var(--ok)}.time.warn{color:var(--warn)}.time.late{color:var(--late)}
+.last{color:var(--muted);font-size:.95rem;min-height:1.3em}
+.next{color:var(--muted);font-size:.9rem;text-align:center;margin:16px 0 8px}
+.sides{display:flex;gap:10px}
+.big{flex:1;padding:22px 8px;border:2px solid var(--accent);border-radius:20px;background:transparent;color:var(--accent);font-size:1.15rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.big.sugg{background:var(--accent);color:var(--accent-text)}
+.big:active{transform:scale(.98)}
+.big small{display:block;font-size:.75rem;font-weight:500;opacity:.85;margin-top:2px}
+.row{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.small{flex:1;min-width:140px;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;font-size:.95rem;cursor:pointer}
+.manual{display:none;margin-top:10px;background:var(--card);border-radius:16px;padding:12px;gap:8px;align-items:center}
+.manual.open{display:flex}
+.manual input,.manual select{flex:1;min-width:0;font-size:1.05rem;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.manual button{padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-text);font-weight:600;cursor:pointer}
+.small.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.notif{margin-top:12px;font-size:.85rem;color:var(--muted);text-align:center}
+h2{font-size:.95rem;color:var(--muted);font-weight:600;margin:26px 4px 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+li .t{font-weight:600;font-variant-numeric:tabular-nums}
+li .s{display:inline-block;background:var(--line);border-radius:8px;padding:1px 8px;font-size:.8rem;margin-left:6px}
+li .g{color:var(--muted);font-size:.85rem}
+li .d{background:none;border:0;color:var(--muted);font-size:.85rem;cursor:pointer;padding:6px}
+li .d.sure{color:var(--late);font-weight:600}
+.day{color:var(--muted);font-size:.8rem;margin:14px 4px 6px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>KOJENÍ</h1>
+  <div class="alert" id="alert">Uběhly 3 hodiny – čas na kojení</div>
+  <section class="timer">
+    <div class="label">Od posledního kojení uplynulo</div>
+    <div class="time" id="time">–</div>
+    <div class="last" id="last">Zatím nic nezaznamenáno</div>
+  </section>
+  <div class="next" id="next">Kojila jsem teď:</div>
+  <div class="sides">
+    <button class="big" id="bL">Levé prso</button>
+    <button class="big" id="bP">Pravé prso</button>
+  </div>
+  <div class="row">
+    <button class="small" id="toggleManual">Zadat jiný čas</button>
+    <button class="small" id="undo">Vrátit poslední</button>
+  </div>
+  <div class="manual" id="manual">
+    <input type="time" id="manualTime">
+    <select id="manualSide"><option value="L">Levé</option><option value="P">Pravé</option></select>
+    <button id="saveManual">Uložit</button>
+  </div>
+  <div class="row"><button class="small" id="notifBtn">Zapnout upozornění</button><button class="small" id="nightBtn">🌙 Noční režim: vypnutý</button></div>
+  <div class="notif" id="notifInfo"></div>
+  <h2>Historie</h2>
+  <div id="history"></div>
+</main>
+<script>
+(function(){
+  var KEY='kojeni:v2', OLD='kojeni:v1', AL='kojeni:alerted', LIMIT=3*3600e3;
+  var entries=[], pending=null, alerted=0, audioCtx=null, wakeLock=null, night=false;
+  function load(){
+    try{
+      var r=localStorage.getItem(KEY);
+      if(r){entries=JSON.parse(r)}
+      else{var o=localStorage.getItem(OLD);if(o)entries=JSON.parse(o).map(function(t){return {t:t,s:''}})}
+      if(!Array.isArray(entries))entries=[];
+      entries=entries.filter(function(x){return x&&typeof x.t==='number'});
+      alerted=+localStorage.getItem(AL)||0;
+      night=localStorage.getItem('kojeni:night')==='1';
+    }catch(e){entries=[]}
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){}}
+  function saveAl(){try{localStorage.setItem(AL,String(alerted))}catch(e){}}
+  function sorted(){entries.sort(function(a,b){return b.t-a.t})}
+  function pad(n){return n<10?'0'+n:''+n}
+  function hm(ts){var d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
+  function dur(ms){var m=Math.round(ms/60000),h=Math.floor(m/60);m=m%60;return h?h+' h '+m+' min':m+' min'}
+  function sideName(s){return s==='L'?'levé':s==='P'?'pravé':''}
+  function dayLabel(ts){
+    var d=new Date(ts),n=new Date();
+    var a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    var diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Dnes';if(diff===1)return 'Včera';
+    return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear();
+  }
+  function suggested(){
+    for(var i=0;i<entries.length;i++){if(entries[i].s==='L')return 'P';if(entries[i].s==='P')return 'L'}
+    return '';
+  }
+  function beep(){
+    try{
+      if(!audioCtx)return;
+      for(var i=0;i<3;i++){
+        var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.frequency.value=880;o.connect(g);g.connect(audioCtx.destination);
+        var t=audioCtx.currentTime+i*0.5;
+        g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+        o.start(t);o.stop(t+0.4);
+      }
+    }catch(e){}
+  }
+  function fire(){
+    if(night)return;
+    beep();
+    try{if(navigator.vibrate)navigator.vibrate([400,200,400,200,400])}catch(e){}
+    try{
+      if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+        new Notification('Kojení',{body:'Uběhly 3 hodiny od posledního kojení.',tag:'kojeni'});
+      }
+    }catch(e){}
+  }
+  function tick(){
+    var t=document.getElementById('time'),l=document.getElementById('last'),al=document.getElementById('alert');
+    if(!entries.length){t.textContent='–';t.className='time';l.textContent='Zatím nic nezaznamenáno';al.classList.remove('show');document.title='Kojení';return}
+    var e=entries[0],ms=Date.now()-e.t;if(ms<0)ms=0;
+    var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+    t.textContent=h+':'+pad(m)+':'+pad(sec);
+    t.className='time '+(ms<2*3600e3?'ok':ms<LIMIT?'warn':'late');
+    l.textContent='Naposledy v '+hm(e.t)+' ('+dayLabel(e.t).toLowerCase()+')'+(e.s?' · '+sideName(e.s)+' prso':'');
+    if(ms>=LIMIT){
+      al.classList.add('show');
+      document.title=(s%2?'⏰ ':'')+'Kojení – čas!';
+      if(alerted!==e.t){alerted=e.t;saveAl();fire()}
+    }else{al.classList.remove('show');document.title='Kojení'}
+  }
+  function render(){
+    sorted();
+    var sg=suggested(),bL=document.getElementById('bL'),bP=document.getElementById('bP');
+    bL.className='big'+(sg==='L'?' sugg':'');bP.className='big'+(sg==='P'?' sugg':'');
+    bL.innerHTML='Levé prso'+(sg==='L'?'<small>doporučeno</small>':'');
+    bP.innerHTML='Pravé prso'+(sg==='P'?'<small>doporučeno</small>':'');
+    document.getElementById('manualSide').value=sg||'L';
+    tick();
+    var box=document.getElementById('history');
+    if(!entries.length){box.innerHTML='<div class="empty">Zatím žádné záznamy</div>';return}
+    var html='',lastDay='';
+    entries.slice(0,60).forEach(function(e,i){
+      var dl=dayLabel(e.t);
+      if(dl!==lastDay){if(lastDay)html+='</ul>';html+='<div class="day">'+dl+'</div><ul>';lastDay=dl}
+      var prev=entries[i+1];
+      var gap=prev?'po '+dur(e.t-prev.t):'';
+      var sure=pending===e.t;
+      html+='<li><div><span class="t">'+hm(e.t)+'</span>'+(e.s?'<span class="s">'+(e.s==='L'?'Levé':'Pravé')+'</span>':'')+' <span class="g">'+gap+'</span></div><button class="d'+(sure?' sure':'')+'" data-ts="'+e.t+'">'+(sure?'Opravdu smazat?':'Smazat')+'</button></li>';
+    });
+    html+='</ul>';
+    box.innerHTML=html;
+  }
+  function add(ts,side){
+    if(!entries.some(function(x){return x.t===ts}))entries.push({t:ts,s:side});
+    save();render();
+  }
+  document.getElementById('bL').addEventListener('click',function(){add(Date.now(),'L')});
+  document.getElementById('bP').addEventListener('click',function(){add(Date.now(),'P')});
+  document.getElementById('undo').addEventListener('click',function(){sorted();entries.shift();save();render()});
+  document.getElementById('toggleManual').addEventListener('click',function(){
+    var m=document.getElementById('manual');m.classList.toggle('open');
+    var d=new Date();document.getElementById('manualTime').value=pad(d.getHours())+':'+pad(d.getMinutes());
+  });
+  document.getElementById('saveManual').addEventListener('click',function(){
+    var v=document.getElementById('manualTime').value;if(!v)return;
+    var p=v.split(':'),d=new Date();d.setHours(+p[0],+p[1],0,0);
+    if(d.getTime()>Date.now())d.setDate(d.getDate()-1);
+    add(d.getTime(),document.getElementById('manualSide').value);
+    document.getElementById('manual').classList.remove('open');
+  });
+  document.getElementById('history').addEventListener('click',function(e){
+    var b=e.target.closest('.d');if(!b)return;
+    var ts=+b.getAttribute('data-ts');
+    if(pending===ts){entries=entries.filter(function(x){return x.t!==ts});pending=null;save();render()}
+    else{pending=ts;render();setTimeout(function(){if(pending===ts){pending=null;render()}},3000)}
+  });
+  function getLock(){
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l}).catch(function(){})}catch(e){}
+  }
+  function notifInfo(){
+    var i=document.getElementById('notifInfo'),b=document.getElementById('notifBtn');
+    var has=typeof Notification!=='undefined';
+    if(night){i.textContent='Noční režim: upozornění jsou tichá (bez zvuku, vibrací i oznámení), jen se zobrazí červený pruh.';return}
+    if(has&&Notification.permission==='granted'){b.textContent='Upozornění zapnutá ✓';
+      i.textContent='Upozornění přijde po 3 hodinách, pokud je stránka otevřená v prohlížeči.'}
+    else if(has&&Notification.permission==='denied'){i.textContent='Oznámení jsou v prohlížeči zakázaná. Po třech hodinách se aspoň ozve zvuk a zobrazí se červený pruh, když je stránka otevřená.'}
+    else if(!has){i.textContent='Tento prohlížeč oznámení nepodporuje. Po třech hodinách se ozve zvuk a zobrazí červený pruh, když je stránka otevřená.'}
+    else{i.textContent='Upozornění funguje jen s otevřenou stránkou. Nechte ji otevřenou v prohlížeči.'}
+  }
+  document.getElementById('notifBtn').addEventListener('click',function(){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(AC&&!audioCtx)audioCtx=new AC();
+      if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+    }catch(e){}
+    getLock();
+    try{
+      if(typeof Notification!=='undefined'&&Notification.permission==='default'){
+        Notification.requestPermission().then(notifInfo).catch(notifInfo);
+      }
+    }catch(e){}
+    notifInfo();
+  });
+  // odemknutí zvuku a držení displeje při prvním dotyku
+  document.addEventListener('click',function(){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(AC&&!audioCtx)audioCtx=new AC();
+      if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+    }catch(e){}
+  },{once:true});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){getLock();tick()}});
+  function applyNight(){
+    var b=document.getElementById('nightBtn');
+    if(night){document.documentElement.setAttribute('data-theme','dark');b.textContent='🌙 Noční režim: zapnutý';b.classList.add('on')}
+    else{document.documentElement.removeAttribute('data-theme');b.textContent='🌙 Noční režim: vypnutý';b.classList.remove('on')}
+    notifInfo();
+  }
+  document.getElementById('nightBtn').addEventListener('click',function(){
+    night=!night;
+    try{localStorage.setItem('kojeni:night',night?'1':'0')}catch(e){}
+    applyNight();
+  });
+  load();render();applyNight();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
